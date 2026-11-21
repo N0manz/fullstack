@@ -1,0 +1,4 @@
+[flake8]
+exclude = .venv,.git,legacy,staticfiles,media,*/migrations/*
+max-line-length = 120
+extend-ignore = E501

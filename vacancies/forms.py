@@ -14,6 +14,11 @@ class VacancyFilterForm(forms.Form):
     period = forms.ChoiceField(label="Период динамики", required=False, initial="week", choices=[
         ("day", "День"), ("week", "Неделя"), ("month", "Месяц"),
     ])
+    sort = forms.ChoiceField(label="Сортировка", required=False, choices=[
+        ("newest", "Сначала новые"), ("oldest", "Сначала старые"),
+        ("title", "По названию"), ("company", "По компании"),
+    ])
+    available = forms.BooleanField(label="Без моего активного плана отклика", required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

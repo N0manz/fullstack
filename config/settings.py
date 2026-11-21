@@ -1,5 +1,6 @@
 import os
 import secrets
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -27,7 +28,7 @@ ALLOWED_HOSTS = [v.strip() for v in os.getenv(
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "django.contrib.humanize", "accounts", "vacancies",
+    "django.contrib.humanize", "accounts", "vacancies", "applications",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -46,6 +47,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "core.context_processors.navigation",
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"
@@ -76,9 +78,12 @@ LANGUAGE_CODE = "ru"
 TIME_ZONE = "Europe/Moscow"
 USE_I18N = True
 USE_TZ = True
+FORMS_URLFIELD_ASSUME_HTTPS = True
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -91,3 +96,10 @@ X_FRAME_OPTIONS = "DENY"
 HH_WORKERS = max(1, min(6, int(os.getenv("HH_WORKERS", "6"))))
 HH_TIMEOUT = max(1, min(30, int(os.getenv("HH_TIMEOUT", "15"))))
 HH_MAX_SECONDS = max(1, min(180, int(os.getenv("HH_MAX_SECONDS", "150"))))
+
+ENABLE_DEBUG_TOOLBAR = DEBUG and os.getenv("DJANGO_DEBUG_TOOLBAR", "false").lower() == "true" and "test" not in sys.argv and "pytest" not in sys.modules
+if ENABLE_DEBUG_TOOLBAR:
+    INSTALLED_APPS += ["debug_toolbar"]
+    MIDDLEWARE.insert(1, "debug_toolbar.middleware.DebugToolbarMiddleware")
+    INTERNAL_IPS = ["127.0.0.1", "::1"]
+    DEBUG_TOOLBAR_CONFIG = {"SHOW_COLLAPSED": True}

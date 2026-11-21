@@ -1,6 +1,11 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.db.models.functions import Lower
+from pathlib import Path
+from uuid import uuid4
+
+from core.models import TimestampedModel
+from .validators import ImageUploadValidator
 
 
 class UserManager(BaseUserManager):
@@ -40,3 +45,22 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+def avatar_upload_path(instance, filename):
+    extension = Path(filename).suffix.lower()
+    return f"avatars/{instance.user_id}/{uuid4().hex}{extension}"
+
+
+class Profile(TimestampedModel):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile", verbose_name="пользователь")
+    avatar = models.ImageField("изображение профиля", upload_to=avatar_upload_path, blank=True,
+                               validators=[ImageUploadValidator()])
+    bio = models.TextField("о себе", max_length=1000, blank=True)
+
+    class Meta:
+        verbose_name = "профиль"
+        verbose_name_plural = "профили"
+
+    def __str__(self):
+        return f"Профиль {self.user.email}"

@@ -1,0 +1,5 @@
+[
+  {"model": "vacancies.direction", "pk": "java", "fields": {"name": "Java"}},
+  {"model": "vacancies.direction", "pk": "react", "fields": {"name": "React"}},
+  {"model": "vacancies.direction", "pk": "fullstack", "fields": {"name": "Fullstack"}}
+]
