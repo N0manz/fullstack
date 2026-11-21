@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import Direction, SyncRun, Vacancy
 from django.db.models import Count, Q
+from django.db import models
 from applications.admin import ApplicationInline
 
 
@@ -21,6 +22,7 @@ class HasPlansFilter(admin.SimpleListFilter):
 
 @admin.register(Vacancy)
 class VacancyAdmin(admin.ModelAdmin):
+    formfield_overrides = {models.URLField: {"assume_scheme": "https"}}
     list_display = ("title", "company", "grade", "city", "published_at", "plans_count")
     list_filter = ("directions", "grade", HasPlansFilter)
     search_fields = ("title", "company", "external_id")

@@ -1256,3 +1256,59 @@ h3 {
     gap:7px
   }
 }
+
+/* Forms and personal application plans for PR9–PR11. */
+.primary-nav { gap: 24px; }
+.primary-nav a { border-bottom-color: transparent; }
+.primary-nav a[aria-current="page"] { border-bottom-color: var(--accent); }
+.avatar-image { object-fit: cover; }
+.mobile-nav { display: none; }
+.checkbox-field { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; font-size: .875rem; color: var(--muted); }
+.checkbox-field input { width: 17px; height: 17px; accent-color: var(--accent); }
+.detail-layout { max-width: 1000px; }
+.narrow-page { max-width: 850px; }
+.back-link { display: inline-block; color: var(--muted); margin-bottom: 20px; font-size: .9rem; }
+.back-link:hover { color: var(--accent); }
+.detail-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 34px; }
+.detail-card h1 { font-size: clamp(1.7rem, 3vw, 2.6rem); overflow-wrap: anywhere; }
+.detail-salary { font-size: 1.4rem; font-weight: 650; margin-top: 26px; }
+.detail-facts { display: flex; gap: 40px; flex-wrap: wrap; margin: 26px 0; font-size: .9rem; }
+.detail-facts dt { color: var(--muted); }
+.detail-facts dd { margin: 4px 0 0; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; align-items: center; }
+.edit-form { margin-top: 28px; }
+.edit-form .field { margin-top: 21px; }
+.edit-form .field textarea { display: block; width: 100%; padding: 12px; border: 1px solid #d9dee6; border-radius: 6px; font: inherit; resize: vertical; }
+.edit-form .field input[type="checkbox"] { width: auto; height: auto; }
+.edit-form .field input[type="file"] { height: auto; padding: 10px; }
+.edit-form .field input[type="file"]::file-selector-button { border: 0; border-radius: 4px; padding: 7px 11px; background: #edf0f5; margin-right: 12px; cursor: pointer; }
+.edit-form .field select { text-overflow: ellipsis; }
+.edit-form > .errorlist { padding: 14px 18px 14px 32px; background: #fff0ee; border: 1px solid #edc5bf; border-radius: 7px; }
+.profile-avatar { display: block; width: 112px; height: 112px; border-radius: 16px; object-fit: cover; margin-top: 24px; }
+.plans-list { margin-top: 25px; }
+.plan-note, .detail-note { color: var(--muted); margin-top: 20px; overflow-wrap: anywhere; }
+.status-label { display: inline-block; padding: 3px 8px; margin-bottom: 11px; background: #edf1fa; color: #465e91; font-size: .8rem; border-radius: 4px; }
+.status-label.completed { background: #eaf6ef; color: #246b49; }
+.status-label.cancelled { background: #f3f3f5; color: #6e7380; }
+.report-block { margin-top: 25px; }
+.report-block table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: .9rem; }
+.report-block th, .report-block td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; }
+.report-block th { background: #f5f7fa; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.report-subtitle { margin: 22px 0 14px; }
+@media (min-width: 1101px) {
+  .filters { grid-template-columns: 1.8fr 1.1fr .85fr 1fr .75fr 1fr auto; }
+  .plan-filters { grid-template-columns: 2fr 1fr 1fr 1.5fr auto; }
+}
+@media (max-width: 760px) {
+  .mobile-nav { display: flex; gap: 20px; border-top: 1px solid var(--border); padding: 17px 0; font-size: .85rem; }
+  .detail-card { padding: 24px 20px; }
+  .form-actions .button { white-space: normal; }
+  .filters .filter-submit { grid-column: 1 / -1; margin-top: 0; }
+  .plans-list .vacancy-aside { display: flex; flex-direction: row; justify-content: space-between; }
+  .plan-filters .field:first-child { grid-column: 1 / -1; }
+  .report-block table { min-width: 550px; }
+  .detail-facts { gap: 20px; }
+}
+.detail-card .lead, .edit-form .field { overflow-wrap: anywhere; }
+.edit-form input[type="file"] { max-width: 100%; }

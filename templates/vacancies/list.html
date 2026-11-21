@@ -18,7 +18,9 @@
     <div class="field"><label for="{{ form.grade.id_for_label }}">Грейд</label>{{ form.grade }}{{ form.grade.errors }}</div>
     <div class="field"><label for="{{ form.city.id_for_label }}">Город</label>{{ form.city }}{{ form.city.errors }}</div>
     <div class="field period-field"><label for="{{ form.period.id_for_label }}">Динамика за</label>{{ form.period }}{{ form.period.errors }}</div>
+    <div class="field"><label for="{{ form.sort.id_for_label }}">Сортировка</label>{{ form.sort }}{{ form.sort.errors }}</div>
     <button type="submit" class="button button-primary filter-submit">Применить</button>
+    <div class="checkbox-field">{{ form.available }}<label for="{{ form.available.id_for_label }}">{{ form.available.label }}</label>{{ form.available.errors }}</div>
   </form>
 
   <section class="trend-section" aria-labelledby="trend-heading">
@@ -42,14 +44,14 @@
       <div class="heading-with-count"><h2 id="vacancies-heading">Вакансии</h2><span class="count-badge">{{ page_obj.paginator.count|intcomma }}</span>{% if has_filters %}<a href="{% url 'vacancy-list' %}" class="reset-link">Сбросить фильтры</a>{% endif %}</div>
       <div class="source-status">{% if last_sync.status == 'running' %}<span class="status-dot running"></span>Идёт сбор{% elif last_sync.status == 'failed' %}<span class="status-dot warning"></span>Последний сбор не удался{% elif last_sync.status == 'partial' %}<span class="status-dot warning"></span>Частичный сбор · {{ last_sync.finished_at|date:'d.m, H:i' }}{% elif last_sync %}<span class="status-dot"></span>Обновлено {{ last_sync.finished_at|date:'d.m, H:i' }}{% else %}Источник: hh.ru{% endif %}</div>
     </div>
-    <div class="list-caption"><span>Все сохранённые публикации · сначала новые</span><span>Зарплаты в исходной валюте</span></div>
+    <div class="list-caption"><span>Все сохранённые публикации · {{ sort_label }}</span><span>Зарплаты в исходной валюте</span></div>
     <div class="vacancy-list">
       {% for vacancy in page_obj %}
         <article class="vacancy-card">
           <div class="company-monogram" aria-hidden="true">{{ vacancy.company|first|upper }}</div>
           <div class="vacancy-main">
             <div class="vacancy-labels">{% for direction in vacancy.directions.all %}<span class="direction-label {{ direction.slug }}">{{ direction.name }}</span>{% endfor %}<span class="grade-label">{{ vacancy.get_grade_display }}</span></div>
-            <h3><a href="{{ vacancy.url }}" target="_blank" rel="noopener noreferrer">{{ vacancy.title }}</a></h3>
+            <h3><a href="{{ vacancy.get_absolute_url }}">{{ vacancy.title }}</a></h3>
             <p class="vacancy-meta"><span>{{ vacancy.company }}</span><span class="meta-divider">/</span><span>{{ vacancy.city }}</span></p>
             <div class="skill-list" aria-label="Навыки">{% for skill in vacancy.skills|slice:':7' %}<span>{{ skill|skill_name }}</span>{% endfor %}{% if vacancy.skills|length > 7 %}<span title="{{ vacancy.skills|join:', ' }}">+{{ vacancy.skills|length|add:'-7' }}</span>{% endif %}</div>
           </div>

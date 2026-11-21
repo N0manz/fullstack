@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import VacancyFilterForm
@@ -18,11 +18,13 @@ def vacancy_list(request):
     parameters = request.GET.copy()
     if not parameters.get("period"):
         parameters["period"] = "week"
+    if not parameters.get("sort"):
+        parameters["sort"] = "newest"
     form = VacancyFilterForm(parameters)
     queryset = Vacancy.objects.all()
     if form.is_valid():
         values = form.cleaned_data
-        queryset = filter_vacancies(values, queryset)
+        queryset = filter_vacancies(values, queryset, user=request.user)
         period = values["period"] or "week"
     else:
         queryset = queryset.none()
@@ -34,9 +36,18 @@ def vacancy_list(request):
     return render(request, "vacancies/list.html", {
         "form": form, "page_obj": page, "trend": trend,
         "page_query": parameters.urlencode(), "last_sync": SyncRun.objects.first(),
-        "has_filters": any(request.GET.get(k) for k in ("q", "direction", "grade", "city")),
+        "has_filters": any(request.GET.get(k) for k in ("q", "direction", "grade", "city", "available")),
         "has_vacancies": Vacancy.objects.exists(),
+        "sort_label": dict(form.fields["sort"].choices).get(parameters.get("sort"), "Сначала новые"),
     })
+
+
+@login_required
+@require_GET
+def vacancy_detail(request, slug):
+    vacancy = get_object_or_404(Vacancy.objects.prefetch_related("directions"), slug=slug)
+    active_plan = request.user.applications.active().filter(vacancy=vacancy).first()
+    return render(request, "vacancies/detail.html", {"vacancy": vacancy, "active_plan": active_plan})
 
 
 @login_required

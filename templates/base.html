@@ -20,10 +20,13 @@
         hh<span class="brand-light">radar</span><span class="brand-dot">.</span>
       </a>
       {% if user.is_authenticated %}
-        <nav class="primary-nav" aria-label="Навигация"><a href="{% url 'vacancy-list' %}" aria-current="page">Вакансии</a></nav>
+        <nav class="primary-nav" aria-label="Навигация">
+          <a href="{% url 'vacancy-list' %}" {% if request.resolver_match.url_name == 'vacancy-list' or request.resolver_match.url_name == 'vacancy-detail' %}aria-current="page"{% endif %}>Вакансии</a>
+          <a href="{% url 'application-list' %}" {% if 'application' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Мои отклики</a>
+        </nav>
         <div class="account">
-          <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.email|first|upper }}</span>
-          <span class="account-name">{{ user.first_name|default:user.email }}</span>
+          {% if navigation_profile.avatar %}<img class="avatar avatar-image" src="{{ navigation_profile.avatar.url }}" alt="">{% else %}<span class="avatar" aria-hidden="true">{{ user.first_name|default:user.email|first|upper }}</span>{% endif %}
+          <a class="account-name" href="{% url 'profile' %}">{{ user.first_name|default:user.email }}</a>
           <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-button" type="submit">Выйти</button></form>
         </div>
       {% else %}
@@ -37,9 +40,11 @@
     </div>
   {% endif %}
   <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+  {% if user.is_authenticated %}<nav class="mobile-nav container" aria-label="Разделы"><a href="{% url 'vacancy-list' %}">Вакансии</a><a href="{% url 'application-list' %}">Мои отклики</a><a href="{% url 'profile' %}">Профиль</a></nav>{% endif %}
   <footer class="site-footer container">
     <span>HH Radar <span class="muted">/</span> IT-вакансии и динамика</span>
     <span>Данные hh.ru · время Москвы</span>
+    {% if user.is_staff %}<span><a href="{% url 'admin:index' %}">Управление</a> · <a href="{% url 'data-report' %}">Сводка данных</a></span>{% endif %}
   </footer>
 </body>
 </html>
