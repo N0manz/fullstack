@@ -1,0 +1,45 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Реальные IT-вакансии с hh.ru и динамика сохранённых публикаций.">
+  <title>{% block title %}Вакансии{% endblock %} · HH Radar</title>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'vacancy-list' %}" aria-label="HH Radar — вакансии">
+        <span class="brand-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        hh<span class="brand-light">radar</span><span class="brand-dot">.</span>
+      </a>
+      {% if user.is_authenticated %}
+        <nav class="primary-nav" aria-label="Навигация"><a href="{% url 'vacancy-list' %}" aria-current="page">Вакансии</a></nav>
+        <div class="account">
+          <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.email|first|upper }}</span>
+          <span class="account-name">{{ user.first_name|default:user.email }}</span>
+          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-button" type="submit">Выйти</button></form>
+        </div>
+      {% else %}
+        <span class="header-note">Меньше шума. Больше ясности.</span>
+      {% endif %}
+    </div>
+  </header>
+  {% if messages %}
+    <div class="container messages" aria-live="polite">
+      {% for message in messages %}<div class="message {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
+  <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+  <footer class="site-footer container">
+    <span>HH Radar <span class="muted">/</span> IT-вакансии и динамика</span>
+    <span>Данные hh.ru · время Москвы</span>
+  </footer>
+</body>
+</html>

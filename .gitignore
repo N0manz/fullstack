@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.django-secret-key
+db.sqlite3*
+staticfiles/
+.DS_Store
+.idea/
+*.log
+legacy/**/target/
+legacy/
+media/
+.pytest_cache/
+.coverage
+htmlcov/

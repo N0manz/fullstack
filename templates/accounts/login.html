@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Вход{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block content %}
+<div class="container auth-layout">
+  <section class="auth-intro">
+    <p class="eyebrow"><span class="line"></span> ДЕРЖИТЕ РЫНОК В ПОЛЕ ЗРЕНИЯ</p>
+    <h1>Вакансии.<br>Факты.<br><span>Ваш следующий шаг.</span></h1>
+    <p class="intro-copy">Реальные предложения для Java, React и Fullstack. Смотрите вакансии и следите за тем, как меняется спрос.</p>
+    <div class="auth-visual" aria-hidden="true"><div class="visual-axis"></div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>Больше контекста для решений</span></div>
+    <p class="visual-caption">Иллюстрация · реальные данные появятся после сбора</p>
+  </section>
+  <section class="auth-card" aria-labelledby="login-heading">
+    <p class="eyebrow">С ВОЗВРАЩЕНИЕМ</p>
+    <h2 id="login-heading">Войдите в аккаунт</h2>
+    <p class="muted">Ваш короткий путь к обзору вакансий.</p>
+    {% if next %}<p class="auth-hint">Войдите, чтобы посмотреть вакансии.</p>{% endif %}
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="button button-primary button-full" type="submit">Войти</button>
+    </form>
+    <p class="auth-switch">Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
+  </section>
+</div>
+{% endblock %}
