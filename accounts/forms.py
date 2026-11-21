@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import User
+from .models import Profile, User
 
 
 class LoginForm(AuthenticationForm):
@@ -30,3 +30,21 @@ class RegisterForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("Этот email уже зарегистрирован.")
         return email
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ("avatar", "bio")
+        widgets = {"bio": forms.Textarea(attrs={"rows": 4})}
+        help_texts = {"avatar": "JPEG, PNG или WebP, до 2 МБ и 4000 × 4000 пикселей.", "bio": "До 1000 символов."}
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get("avatar")
+        image = getattr(avatar, "image", None)
+        if image is not None:
+            if image.format not in ("JPEG", "PNG", "WEBP"):
+                raise forms.ValidationError("Выберите JPEG, PNG или WebP.")
+            if image.width > 4000 or image.height > 4000:
+                raise forms.ValidationError("Размер изображения не должен превышать 4000 × 4000 пикселей.")
+        return avatar
