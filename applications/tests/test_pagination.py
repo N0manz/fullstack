@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from vacancies.models import Vacancy
-from .models import Application
+from ..models import Application
 
 
 class PlanPaginationTests(TestCase):

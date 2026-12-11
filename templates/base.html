@@ -30,7 +30,10 @@
           <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-button" type="submit">Выйти</button></form>
         </div>
       {% else %}
-        <span class="header-note">Меньше шума. Больше ясности.</span>
+        <nav class="primary-nav" aria-label="Навигация">
+          <a href="{% url 'vacancy-list' %}">Вакансии</a>
+        </nav>
+        <a class="source-link" href="{% url 'login' %}">Войти</a>
       {% endif %}
     </div>
   </header>
@@ -44,6 +47,7 @@
   <footer class="site-footer container">
     <span>HH Radar <span class="muted">/</span> IT-вакансии и динамика</span>
     <span>Данные hh.ru · время Москвы</span>
+    {% if can_view_plan_statistics %}<a href="{% url 'plan-statistics' %}">Сводка по планам</a>{% endif %}
     {% if user.is_staff %}<span><a href="{% url 'admin:index' %}">Управление</a> · <a href="{% url 'data-report' %}">Сводка данных</a></span>{% endif %}
   </footer>
 </body>

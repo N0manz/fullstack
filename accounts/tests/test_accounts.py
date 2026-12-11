@@ -11,7 +11,7 @@ class AccountFlowTests(TestCase):
             "first_name": "Анна", "email": "Anna@Example.COM",
             "password1": "market-observer!728", "password2": "market-observer!728",
         })
-        self.assertRedirects(response, reverse("vacancy-list"))
+        self.assertRedirects(response, reverse("registration-done"))
         user = User.objects.get()
         self.assertEqual(user.email, "anna@example.com")
         self.assertTrue(user.check_password("market-observer!728"))

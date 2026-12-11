@@ -19,7 +19,7 @@
     <div class="field period-field"><label for="{{ form.period.id_for_label }}">Динамика за</label>{{ form.period }}{{ form.period.errors }}</div>
     <div class="field"><label for="{{ form.sort.id_for_label }}">Сортировка</label>{{ form.sort }}{{ form.sort.errors }}</div>
     <button type="submit" class="button button-primary filter-submit">Применить</button>
-    <div class="checkbox-field">{{ form.available }}<label for="{{ form.available.id_for_label }}">{{ form.available.label }}</label>{{ form.available.errors }}</div>
+    {% if user.is_authenticated %}<div class="checkbox-field">{{ form.available }}<label for="{{ form.available.id_for_label }}">{{ form.available.label }}</label>{{ form.available.errors }}</div>{% endif %}
   </form>
 
   <section class="trend-section" aria-labelledby="trend-heading">

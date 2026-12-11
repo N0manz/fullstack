@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container workspace narrow-page">
+  <section class="detail-card">
+    <h1>{{ title }}</h1>
+    <p class="lead">{{ description }}</p>
+    <div class="form-actions"><a class="button button-primary" href="{{ destination }}">{{ link_label }}</a></div>
+  </section>
+</div>
+{% endblock %}

@@ -16,7 +16,7 @@ class ProfileInline(admin.StackedInline):
 
 class AdminProfileForm(ProfileForm):
     class Meta(ProfileForm.Meta):
-        fields = ("user", "avatar", "bio")
+        fields = ("user", "contact_email", "avatar", "bio")
 
 
 class AdminCreateForm(AdminUserCreationForm):

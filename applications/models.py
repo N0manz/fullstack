@@ -64,6 +64,7 @@ class Application(TimestampedModel):
         ordering = ("scheduled_for", "pk")
         verbose_name = "план отклика"
         verbose_name_plural = "планы откликов"
+        permissions = [("view_plan_statistics", "Может просматривать сводку по планам откликов")]
         constraints = [models.UniqueConstraint(
             fields=["user", "vacancy"], condition=Q(status="active"), name="one_active_application_per_user_vacancy",
         )]

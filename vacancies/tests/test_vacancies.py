@@ -13,11 +13,11 @@ from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Direction, SyncRun, Vacancy
-from .services.hh import FetchResult, HhError, HhVacancyScraper, infer_grade, infer_skills, parse_vacancy
-from .services.queries import QUERIES
-from .services.sync import SyncAlreadyRunning, sync_vacancies
-from .services.trends import period_windows, vacancy_trend
+from ..models import Direction, SyncRun, Vacancy
+from ..services.hh import FetchResult, HhError, HhVacancyScraper, infer_grade, infer_skills, parse_vacancy
+from ..services.queries import QUERIES
+from ..services.sync import SyncAlreadyRunning, sync_vacancies
+from ..services.trends import period_windows, vacancy_trend
 
 
 def hh_node(id=123, **overrides):
@@ -226,8 +226,11 @@ class VacancyPageTests(TestCase):
             vacancy = make_vacancy(i + 1, timezone.now() - timedelta(days=i), skills=["java", "spring"])
             vacancy.directions.add(cls.direction)
 
-    def test_login_required_and_empty_authenticated_page(self):
-        self.assertRedirects(self.client.get("/"), "/accounts/login/?next=/")
+    def test_public_page_and_empty_authenticated_page(self):
+        response = self.client.get("/?available=on")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="available"')
+        self.assertContains(self.client.get(Vacancy.objects.first().get_absolute_url()), "Запланировать отклик")
         self.client.force_login(self.user)
         Vacancy.objects.all().delete()
         self.assertContains(self.client.get("/"), "Здесь появятся реальные вакансии")

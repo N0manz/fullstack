@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError
 from django.db.models import Q
@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from core.mixins import DataMixin
 from .forms import APPLICATION_SORTS, ApplicationFilterForm, ApplicationForm
@@ -129,6 +129,17 @@ class ApplicationUpdateView(DataMixin, OwnApplicationMixin, ApplicationFormMixin
         if queryset is None and hasattr(self, "object"):
             return self.object
         return super().get_object(queryset)
+
+
+class PlanStatisticsView(DataMixin, LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "applications.view_plan_statistics"
+    template_name = "applications/statistics.html"
+    title_page = "Сводка по планам"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["stats"] = Application.objects.statistics()
+        return context
 
 
 @login_required

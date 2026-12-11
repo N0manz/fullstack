@@ -14,7 +14,7 @@
     <p class="eyebrow">С ВОЗВРАЩЕНИЕМ</p>
     <h2 id="login-heading">Войдите в аккаунт</h2>
     <p class="muted">Ваш короткий путь к обзору вакансий.</p>
-    {% if next %}<p class="auth-hint">Войдите, чтобы посмотреть вакансии.</p>{% endif %}
+    {% if next %}<p class="auth-hint">Войдите, чтобы открыть страницу аккаунта или план отклика.</p>{% endif %}
     <form method="post" class="auth-form">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next }}">
@@ -24,6 +24,7 @@
       {% endfor %}
       <button class="button button-primary button-full" type="submit">Войти</button>
     </form>
+    <p class="auth-switch"><a href="{% url 'password_reset' %}">Забыли пароль?</a></p>
     <p class="auth-switch">Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
   </section>
 </div>

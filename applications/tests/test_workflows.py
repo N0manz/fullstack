@@ -20,8 +20,8 @@ from accounts.models import Profile, User
 from applications.admin import ApplicationAdmin
 from vacancies.models import Direction, Vacancy
 from vacancies.services.statistics import data_summary
-from .forms import ApplicationForm
-from .models import Application
+from ..forms import ApplicationForm
+from ..models import Application
 
 
 def vacancy(pk, **kwargs):

@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.shortcuts import redirect
@@ -15,7 +14,7 @@ from .services.trends import vacancy_trend
 from .services.search import filter_vacancies
 
 
-class VacancyHomeView(DataMixin, LoginRequiredMixin, TemplateView):
+class VacancyHomeView(DataMixin, TemplateView):
     template_name = "vacancies/list.html"
     title_page = "IT-вакансии"
     http_method_names = ["get"]
@@ -24,6 +23,8 @@ class VacancyHomeView(DataMixin, LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         request = self.request
         parameters = request.GET.copy()
+        if not request.user.is_authenticated:
+            parameters.pop("available", None)
         if not parameters.get("period"):
             parameters["period"] = "week"
         if not parameters.get("sort"):
@@ -45,7 +46,7 @@ class VacancyHomeView(DataMixin, LoginRequiredMixin, TemplateView):
         return self.get_mixin_context(context, **{
             "form": form, "page_obj": page, "trend": trend,
             "page_query": parameters.urlencode(), "last_sync": SyncRun.objects.first(),
-            "has_filters": any(request.GET.get(k) for k in (
+            "has_filters": any(parameters.get(k) for k in (
                 "q", "direction", "grade", "city", "available",
             )),
             "has_vacancies": Vacancy.objects.exists(),
@@ -53,7 +54,7 @@ class VacancyHomeView(DataMixin, LoginRequiredMixin, TemplateView):
         })
 
 
-class VacancyDetailView(DataMixin, LoginRequiredMixin, DetailView):
+class VacancyDetailView(DataMixin, DetailView):
     queryset = Vacancy.objects.prefetch_related("directions")
     template_name = "vacancies/detail.html"
     context_object_name = "vacancy"
@@ -61,7 +62,8 @@ class VacancyDetailView(DataMixin, LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        active_plan = self.request.user.applications.active().filter(vacancy=self.object).first()
+        user = self.request.user
+        active_plan = user.applications.active().filter(vacancy=self.object).first() if user.is_authenticated else None
         return self.get_mixin_context(context, title=self.object.title, active_plan=active_plan)
 
 

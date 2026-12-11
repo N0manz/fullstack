@@ -1,3 +1,19 @@
 {% extends 'base.html' %}
 {% block title %}Профиль{% endblock %}
-{% block content %}<div class="container workspace narrow-page"><section class="detail-card"><h1>Мой профиль<span class="accent">.</span></h1><p class="lead">{{ user.first_name }} · {{ user.email }}</p>{% if profile.avatar %}<img class="profile-avatar" src="{{ profile.avatar.url }}" alt="Ваше изображение профиля">{% endif %}<form class="edit-form" method="post" enctype="multipart/form-data">{% csrf_token %}{% include 'form_fields.html' %}<div class="form-actions"><button class="button button-primary" type="submit">Сохранить профиль</button></div></form></section></div>{% endblock %}
+{% block content %}
+<div class="container workspace narrow-page">
+  <section class="detail-card">
+    <h1>Мой профиль<span class="accent">.</span></h1>
+    <p class="lead">Email для входа: {{ user.email }}</p>
+    {% if profile.avatar %}<img class="profile-avatar" src="{{ profile.avatar.url }}" alt="Ваше изображение профиля">{% endif %}
+    <form class="edit-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include 'form_fields.html' %}
+      <div class="form-actions">
+        <button class="button button-primary" type="submit">Сохранить профиль</button>
+        <a class="button button-outline" href="{% url 'password_change' %}">Сменить пароль</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

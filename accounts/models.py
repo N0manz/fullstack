@@ -54,6 +54,7 @@ def avatar_upload_path(instance, filename):
 
 class Profile(TimestampedModel):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile", verbose_name="пользователь")
+    contact_email = models.EmailField("контактный email", blank=True, default="")
     avatar = models.ImageField("изображение профиля", upload_to=avatar_upload_path, blank=True,
                                validators=[ImageUploadValidator()])
     bio = models.TextField("о себе", max_length=1000, blank=True)

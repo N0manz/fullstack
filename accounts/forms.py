@@ -48,3 +48,11 @@ class ProfileForm(forms.ModelForm):
             if image.width > 4000 or image.height > 4000:
                 raise forms.ValidationError("Размер изображения не должен превышать 4000 × 4000 пикселей.")
         return avatar
+
+
+class ProfileEditForm(ProfileForm):
+    first_name = forms.CharField(label="Имя для отображения", max_length=150, required=False)
+
+    class Meta(ProfileForm.Meta):
+        fields = ("first_name", "contact_email", "avatar", "bio")
+        help_texts = {**ProfileForm.Meta.help_texts, "contact_email": "Для профиля. Email для входа остаётся прежним."}

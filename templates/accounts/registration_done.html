@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация завершена{% endblock %}
+{% block content %}
+<div class="container workspace narrow-page">
+  <section class="detail-card">
+    <h1>Регистрация завершена</h1>
+    <p class="lead">Вы вошли в аккаунт. Теперь можно сохранять планы отклика.</p>
+    <div class="form-actions"><a class="button button-primary" href="{% url 'vacancy-list' %}">К вакансиям</a></div>
+  </section>
+</div>
+{% endblock %}
