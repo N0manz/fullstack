@@ -77,6 +77,37 @@ python manage.py runserver
 
 Демонстрация и результаты проверок — в [отчёте ПР13](docs/reports/PR13_Views_Bogatyrev.docx).
 
+## ПР14 Пользователи и доступ
+
+- После `python manage.py migrate` доступны страница успешной регистрации и группа
+  «Менеджеры планов отклика». Назначение группы через админку открывает сводку по
+  статусам планов. Разрешение `applications.view_plan_statistics` можно назначить
+  индивидуально через «Пользователи» или `user.user_permissions.add(permission)`.
+- Гости могут просматривать вакансии и аналитику. Профиль и личные планы требуют
+  входа. Прямые обращения к чужому плану возвращают 404, в том числе у менеджера.
+- В профиле редактируются имя, контактный email, аватар и описание. Email для входа
+  и восстановления показан отдельно. Через профиль можно сменить пароль.
+- «Забыли пароль?» отправляет одноразовую ссылку на email для входа. При локальном
+  запуске письмо появляется в `sent_emails/`. Ссылка действует один час.
+  Для доставки на сервере задайте SMTP в `.env.production` по образцу
+  `.env.production.example`.
+
+## ПР15 Автоматизированные тесты
+
+Настройки pytest находятся в `pytest.ini`, общие фикстуры — в `conftest.py`.
+Тесты моделей, форм, маршрутов и доступа находятся в каталогах `tests/` приложений.
+Оба запуска используют отдельную тестовую базу:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -v
+python -m pytest applications/tests -x
+python -m pytest accounts/tests/pytest_identity.py -k password_reset
+python manage.py test
+```
+
+Отчёты [ПР14](docs/reports/PR14_Users_Bogatyrev.docx) и [ПР15](docs/reports/PR15_Tests_Bogatyrev.docx).
+
 ### Debug Toolbar и инструменты разработки
 
 ```bash
