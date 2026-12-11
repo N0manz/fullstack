@@ -1,28 +1,49 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.shortcuts import get_object_or_404, redirect
+from django.utils.decorators import method_decorator
+from django.utils.functional import cached_property
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from core.mixins import DataMixin
 from .forms import APPLICATION_SORTS, ApplicationFilterForm, ApplicationForm
 from .models import Application
 from .services import save_application_form
 
 
-@login_required
-@require_GET
-def application_list(request):
-    params = request.GET.copy()
-    if not params.get("sort"):
-        params["sort"] = "date"
-    form = ApplicationFilterForm(params)
-    own = Application.objects.for_user(request.user)
-    queryset = own
-    if form.is_valid():
-        values = form.cleaned_data
+class OwnApplicationMixin:
+    model = Application
+
+    def get_queryset(self):
+        return super().get_queryset().for_user(self.request.user)
+
+
+class ApplicationListView(DataMixin, LoginRequiredMixin, OwnApplicationMixin, ListView):
+    template_name = "applications/list.html"
+    context_object_name = "applications"
+    title_page = "Мои отклики"
+    extra_context = {"empty_message": "Планов по этим условиям нет"}
+    http_method_names = ["get"]
+    allow_empty = True
+
+    @cached_property
+    def filter_form(self):
+        params = self.request.GET.copy()
+        if not params.get("sort"):
+            params["sort"] = "date"
+        return ApplicationFilterForm(params)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not self.filter_form.is_valid():
+            return queryset.none().for_cards()
+
+        values = self.filter_form.cleaned_data
         if values["date"]:
             queryset = queryset.for_date(values["date"])
         if values["status"]:
@@ -31,36 +52,45 @@ def application_list(request):
             query = values["q"]
             queryset = queryset.filter(Q(vacancy__title__icontains=query) | Q(vacancy__company__icontains=query)
                                        | Q(note__icontains=query))
-        queryset = queryset.order_by(*APPLICATION_SORTS[values["sort"] or "date"])
-    else:
-        queryset = queryset.none()
-    page = Paginator(queryset.for_cards(), 12).get_page(request.GET.get("page"))
-    params.pop("page", None)
-    return render(request, "applications/list.html", {
-        "form": form, "page_obj": page, "page_query": params.urlencode(), "stats": own.statistics(),
-    })
+        return queryset.order_by(*APPLICATION_SORTS[values["sort"] or "date"]).for_cards()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        page = context["page_obj"]
+        return self.get_mixin_context(
+            context, form=self.filter_form, stats=super().get_queryset().statistics(),
+            page_numbers=page.paginator.get_elided_page_range(page.number) if page else (),
+        )
 
 
-@login_required
-@require_GET
-def application_detail(request, pk):
-    application = get_object_or_404(Application.objects.for_user(request.user).with_related(), pk=pk)
-    return render(request, "applications/detail.html", {"application": application})
+class ApplicationDetailView(DataMixin, LoginRequiredMixin, OwnApplicationMixin, DetailView):
+    template_name = "applications/detail.html"
+    context_object_name = "application"
+    http_method_names = ["get"]
+
+    def get_queryset(self):
+        return super().get_queryset().with_related()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(context, title=f"План отклика № {self.object.pk}")
 
 
-@login_required
-@require_http_methods(["GET", "POST"])
-def application_form(request, pk=None):
-    instance = get_object_or_404(Application.objects.for_user(request.user), pk=pk) if pk is not None else None
-    if instance and instance.status != Application.Status.ACTIVE:
-        messages.info(request, "Завершённые и отменённые планы доступны только для просмотра.")
-        return redirect(instance)
-    initial = {"vacancy": request.GET["vacancy"]} if instance is None and request.GET.get("vacancy") else {}
-    form = ApplicationForm(request.POST if request.method == "POST" else None,
-                           user=request.user, instance=instance, initial=initial)
-    if request.method == "POST" and form.is_valid():
+class ApplicationFormMixin:
+    model = Application
+    form_class = ApplicationForm
+    template_name = "applications/form.html"
+    context_object_name = "application"
+    http_method_names = ["get", "post"]
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+    def form_valid(self, form):
         try:
-            application = save_application_form(form)
+            self.object = save_application_form(form)
         except IntegrityError:
             form.add_error(None, "У вас уже есть активный план отклика на эту вакансию.")
         except ValidationError as exc:
@@ -68,9 +98,37 @@ def application_form(request, pk=None):
         except DatabaseError:
             form.add_error(None, "Не удалось сохранить план. Повторите попытку позже.")
         else:
-            messages.success(request, "План отклика сохранён.")
-            return redirect(application)
-    return render(request, "applications/form.html", {"form": form, "application": instance})
+            messages.success(self.request, "План отклика сохранён.")
+            return redirect(self.get_success_url())
+        return self.form_invalid(form)
+
+
+class ApplicationCreateView(DataMixin, LoginRequiredMixin, ApplicationFormMixin, CreateView):
+    title_page = "Новый план"
+
+    def get_initial(self):
+        initial = super().get_initial()
+        if vacancy := self.request.GET.get("vacancy"):
+            initial["vacancy"] = vacancy
+        return initial
+
+
+class ApplicationUpdateView(DataMixin, OwnApplicationMixin, ApplicationFormMixin, UpdateView):
+    title_page = "Редактирование плана"
+
+    @method_decorator(login_required)
+    def dispatch(self, request, *args, **kwargs):
+        if request.method.lower() in self.http_method_names:
+            self.object = self.get_object()
+            if self.object.status != Application.Status.ACTIVE:
+                messages.info(request, "Завершённые и отменённые планы доступны только для просмотра.")
+                return redirect(self.object)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_object(self, queryset=None):
+        if queryset is None and hasattr(self, "object"):
+            return self.object
+        return super().get_object(queryset)
 
 
 @login_required

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="description" content="Реальные IT-вакансии с hh.ru и динамика сохранённых публикаций.">
-  <title>{% block title %}Вакансии{% endblock %} · HH Radar</title>
+  <title>{% block title %}{{ title|default:'Вакансии' }}{% endblock %} · HH Radar</title>
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/app.js' %}" defer></script>

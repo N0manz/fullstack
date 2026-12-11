@@ -1,3 +1,2 @@
 {% extends 'base.html' %}
-{% block title %}{% if application %}Редактирование{% else %}Новый план{% endif %}{% endblock %}
 {% block content %}<div class="container workspace narrow-page"><a class="back-link" href="{% url 'application-list' %}">Мои отклики</a><section class="detail-card"><h1>{% if application %}Изменить план{% else %}Запланировать отклик{% endif %}</h1><p class="lead">Личное напоминание об отклике на сохранённую вакансию.</p><form class="edit-form" method="post">{% csrf_token %}{% include 'form_fields.html' %}<div class="form-actions"><button class="button button-primary" type="submit">Сохранить план</button><a class="button button-outline" href="{% url 'application-list' %}">Вернуться к списку</a></div></form></section></div>{% endblock %}

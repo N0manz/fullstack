@@ -1286,6 +1286,9 @@ h3 {
 .edit-form > .errorlist { padding: 14px 18px 14px 32px; background: #fff0ee; border: 1px solid #edc5bf; border-radius: 7px; }
 .profile-avatar { display: block; width: 112px; height: 112px; border-radius: 16px; object-fit: cover; margin-top: 24px; }
 .plans-list { margin-top: 25px; }
+.plan-pagination { justify-content: center; flex-wrap: wrap; }
+.page-numbers { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 7px; }
+.page-numbers > [aria-current="page"] { padding: 8px 11px; font-weight: 700; color: var(--ink); }
 .plan-note, .detail-note { color: var(--muted); margin-top: 20px; overflow-wrap: anywhere; }
 .status-label { display: inline-block; padding: 3px 8px; margin-bottom: 11px; background: #edf1fa; color: #465e91; font-size: .8rem; border-radius: 4px; }
 .status-label.completed { background: #eaf6ef; color: #246b49; }

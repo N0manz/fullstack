@@ -63,6 +63,20 @@ python manage.py runserver
 Для пересборки отчётов: `python -m pip install -r requirements-reports.txt`, затем
 `python scripts/build_practice_reports.py`. В приложение библиотека отчётов не требуется.
 
+## ПР13 Представления и постраничный вывод
+
+- Главную со списком вакансий открывает `VacancyHomeView` (`TemplateView`), а карточку
+  вакансии — `VacancyDetailView` (`DetailView`).
+- В «Моих откликах» список, карточку и формы обслуживают `ApplicationListView`,
+  `ApplicationDetailView`, `ApplicationCreateView` и `ApplicationUpdateView`.
+  Создание и редактирование используют общую форму ПР11 и прежние правила сохранения.
+- `DataMixin` в `core/mixins.py` задаёт заголовки, общий контекст и размер страницы.
+  В списке планов можно переходить по номерам страниц. Тег `querystring` сохраняет
+  фильтры и сортировку. Пустая выборка отображает сообщение, а неверный номер страницы
+  списка планов возвращает 404.
+
+Демонстрация и результаты проверок — в [отчёте ПР13](docs/reports/PR13_Views_Bogatyrev.docx).
+
 ### Debug Toolbar и инструменты разработки
 
 ```bash

@@ -1,5 +1,17 @@
-{% if page_obj.has_other_pages %}<nav class="pagination" aria-label="Страницы">
-{% if page_obj.has_previous %}<a class="button button-outline" href="?{{ page_query }}&amp;page={{ page_obj.previous_page_number }}">Предыдущая</a>{% else %}<span></span>{% endif %}
-<span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
-{% if page_obj.has_next %}<a class="button button-outline" href="?{{ page_query }}&amp;page={{ page_obj.next_page_number }}">Следующая</a>{% else %}<span></span>{% endif %}
-</nav>{% endif %}
+{% if is_paginated %}
+<nav class="pagination plan-pagination" aria-label="Страницы">
+  {% if page_obj.has_previous %}<a class="button button-outline" href="{% querystring page=page_obj.previous_page_number %}">Предыдущая</a>{% endif %}
+  <div class="page-numbers">
+    {% for number in page_numbers %}
+      {% if number == paginator.ELLIPSIS %}
+        <span>{{ number }}</span>
+      {% elif number == page_obj.number %}
+        <span aria-current="page" aria-label="Страница {{ number }} из {{ paginator.num_pages }}">{{ number }}</span>
+      {% else %}
+        <a class="button button-outline" href="{% querystring page=number %}" aria-label="Страница {{ number }}">{{ number }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if page_obj.has_next %}<a class="button button-outline" href="{% querystring page=page_obj.next_page_number %}">Следующая</a>{% endif %}
+</nav>
+{% endif %}
