@@ -1,0 +1,12 @@
+<div class="chart-legend" aria-label="Ряды графика">{% for series in chart.series %}<span><i style="background:{{ series.color }}"></i>{{ series.label }}</span>{% endfor %}<span class="partial-legend">Последний интервал не завершён</span></div>
+<div class="chart-scroll">
+  <svg class="line-chart" viewBox="0 0 920 275" role="img" aria-labelledby="{{ chart.id }}-title {{ chart.id }}-desc">
+    <title id="{{ chart.id }}-title">{{ title }}</title><desc id="{{ chart.id }}-desc">Единицы: {{ chart.unit }}. Последний период не завершён и выделен фоном. Полные данные доступны в таблице под графиком.</desc>
+    <rect x="{{ chart.partial_x }}" y="20" width="{{ chart.partial_width }}" height="198" fill="#f0f2f6" rx="3"/>
+    {% for tick in chart.ticks %}<line x1="58" x2="873" y1="{{ tick.y }}" y2="{{ tick.y }}" class="chart-grid"/><text x="46" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle" class="chart-label">{{ tick.value|floatformat:'-1' }}</text>{% endfor %}
+    {% for series in chart.series %}{% for segment in series.segments %}<polyline points="{{ segment }}" fill="none" stroke="{{ series.color }}" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>{% endfor %}{% for point in series.points %}<circle cx="{{ point.x }}" cy="{{ point.y }}" r="3.5" fill="{{ series.color }}" stroke="white" stroke-width="1.5"><title>{{ series.label }} · {{ point.label }}: {{ point.value|floatformat:'-1' }} {{ chart.unit }}{% if point.partial %} · период не завершён{% endif %}</title></circle>{% endfor %}{% endfor %}
+    {% for label in chart.labels %}<text x="{{ label.x }}" y="245" text-anchor="middle" class="chart-label">{{ label.label }}{% if label.partial %}*{% endif %}</text>{% endfor %}
+  </svg>
+</div>
+{% if not chart.has_data %}<p class="data-note">За это окно нет ненулевых значений. Для долей интервалы без вакансий оставлены без значения.</p>{% endif %}
+<details class="chart-table"><summary>Данные графика в таблице</summary><div class="table-scroll"><table class="analytics-table"><thead><tr><th scope="col">Начало периода</th>{% for series in chart.series %}<th scope="col">{{ series.label }}, {{ chart.unit }}</th>{% endfor %}</tr></thead><tbody>{% for row in chart.rows %}<tr><th scope="row">{{ row.start|date:'d.m.Y' }}{% if row.partial %} *{% endif %}</th>{% for value in row.values %}<td>{% if value is not None %}{{ value|floatformat:'-1' }}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>

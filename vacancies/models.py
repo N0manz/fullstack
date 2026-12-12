@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models import F
 from django.urls import reverse
 from django.utils.text import slugify
+from .companies import company_identity, company_name
 
 
 class Direction(models.Model):
@@ -29,10 +30,13 @@ class Vacancy(models.Model):
     title = models.CharField("название", max_length=500)
     slug = models.SlugField("код страницы", max_length=160, unique=True, blank=True)
     company = models.CharField("компания", max_length=300)
+    hh_employer_id = models.CharField("ID работодателя на hh.ru", max_length=32, blank=True, default="", db_index=True)
+    company_key = models.CharField("компания для аналитики", max_length=64,
+                                   blank=True, default="", db_index=True, editable=False)
     directions = models.ManyToManyField(Direction, related_name="vacancies", verbose_name="направления")
     grade = models.CharField("грейд", choices=Grade, max_length=10)
     skills = models.JSONField("навыки", default=list)
-    city = models.CharField("город", max_length=150)
+    city = models.CharField("город", max_length=250)
     salary_from = models.PositiveBigIntegerField("зарплата от", null=True, blank=True)
     salary_to = models.PositiveBigIntegerField("зарплата до", null=True, blank=True)
     salary_currency = models.CharField("валюта", max_length=10, default="RUR")
@@ -56,6 +60,9 @@ class Vacancy(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
+        self.company_key = company_identity(self.company, self.hh_employer_id)
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"company_key"}
         if not self.slug:
             self.slug = f"{slugify(self.title)[:120] or 'vacancy'}-{self.external_id}"
             if kwargs.get("update_fields") is not None:
@@ -64,6 +71,9 @@ class Vacancy(models.Model):
 
     def get_absolute_url(self):
         return reverse("vacancy-detail", kwargs={"slug": self.slug})
+
+    def get_company_key_display(self):
+        return company_name(self.company_key, self.company)
 
 
 class SyncRun(models.Model):

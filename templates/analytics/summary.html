@@ -1,0 +1,7 @@
+{% load humanize %}
+<div class="analytics-kpis">
+  <div class="analytics-kpi"><span class="stat-label">Вакансий в окне анализа</span><strong>{{ data.total|intcomma }}</strong><small>Включая текущий незавершённый период</small></div>
+  <div class="analytics-kpi"><span class="stat-label">Последний завершённый период</span><strong>{{ data.current|intcomma }}</strong><small>{{ data.current_start|date:'d.m.Y' }} — {{ data.current_end|date:'d.m.Y' }}</small></div>
+  <div class="analytics-kpi"><span class="stat-label">Предыдущий период</span><strong>{{ data.previous|intcomma }}</strong><small>{{ data.previous_start|date:'d.m.Y' }} — {{ data.previous_end|date:'d.m.Y' }}</small></div>
+  <div class="analytics-kpi analytics-kpi-accent"><span class="stat-label">Изменение публикаций</span><strong class="kpi-change">{% include 'analytics/change.html' with value=data.change %}</strong><small>Два завершённых календарных периода</small></div>
+</div>

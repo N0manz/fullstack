@@ -2,11 +2,11 @@
 {% block content %}<div class="container workspace detail-layout">
   <a class="back-link" href="{% url 'vacancy-list' %}">Все вакансии</a>
   <article class="detail-card">
-    <div class="vacancy-labels">{% for direction in vacancy.directions.all %}<span class="direction-label {{ direction.slug }}">{{ direction.name }}</span>{% endfor %}<span class="grade-label">{{ vacancy.get_grade_display }}</span></div>
+    <div class="vacancy-labels">{% if vacancy.company_key %}<a class="company-label" href="{% url 'dashboard-demand' %}?company={{ vacancy.company_key }}">{{ vacancy.get_company_key_display }}</a>{% endif %}{% for direction in vacancy.directions.all %}<span class="direction-label {{ direction.slug }}">{{ direction.name }}</span>{% endfor %}<span class="grade-label">{{ vacancy.get_grade_display }}</span></div>
     <h1>{{ vacancy.title }}</h1><p class="lead">{{ vacancy.company }} · {{ vacancy.city }}</p>
     <p class="detail-salary">{{ vacancy|salary }}</p>
     {% if vacancy.salary_gross is True %}<p class="muted">До вычета налогов</p>{% elif vacancy.salary_gross is False %}<p class="muted">На руки</p>{% endif %}
-    <div class="skill-list">{% for skill in vacancy.skills %}<span>{{ skill|skill_name }}</span>{% endfor %}</div>
+    <div class="skill-list">{% for skill in vacancy.skills %}<a href="{% url 'dashboard-skills' %}?skill={{ skill|urlencode }}{% if vacancy.company_key %}&amp;company={{ vacancy.company_key }}{% endif %}">{{ skill|skill_name }}</a>{% endfor %}</div>
     <dl class="detail-facts"><div><dt>Опубликована</dt><dd>{{ vacancy.published_at|date:'d E Y, H:i' }}</dd></div><div><dt>Обновлена в базе</dt><dd>{{ vacancy.fetched_at|date:'d.m.Y, H:i' }}</dd></div></dl>
     <div class="form-actions"><a class="button button-primary" href="{{ vacancy.url }}" target="_blank" rel="noopener noreferrer">Открыть на hh.ru</a>{% if active_plan %}<a class="button button-outline" href="{{ active_plan.get_absolute_url }}">Мой план отклика</a>{% else %}<a class="button button-dark" href="{% url 'application-create' %}?vacancy={{ vacancy.pk|urlencode }}">Запланировать отклик</a>{% endif %}</div>
     <p class="data-note">План отклика — личное напоминание. Отправить сам отклик можно на hh.ru. Сохранённая вакансия может уже быть закрыта у источника.</p>

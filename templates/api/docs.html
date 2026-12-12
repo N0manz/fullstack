@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}REST API{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/api.css' %}">
+<script src="{% static 'js/api.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="container api-docs">
+  <h1>REST API</h1>
+  <p>Те же вакансии, фильтры и личные планы, что в приложении. Ответы — JSON, доступ — по вашей сессии.</p>
+  <p><a href="{% url 'api:schema' %}">Скачать контракт OpenAPI 3.1</a> · <a href="{% url 'api:index' %}">Ресурсы API</a></p>
+  <div class="api-table" role="region" aria-label="Ресурсы и методы API" tabindex="0">
+  <table>
+    <caption>Версия 1</caption>
+    <thead><tr><th>Ресурс</th><th>Методы</th><th>Назначение</th></tr></thead>
+    <tbody>
+      <tr><td><code>/api/v1/vacancies/</code></td><td>GET</td><td>Список, поиск, фильтры и пагинация</td></tr>
+      <tr><td><code>/api/v1/vacancies/{id}/</code></td><td>GET</td><td>Одна сохранённая вакансия</td></tr>
+      <tr><td><code>/api/v1/vacancies/trend/</code></td><td>GET</td><td>Рост и падение, в том числе по компании и навыку</td></tr>
+      <tr><td><code>/api/v1/directions/</code>, <code>/api/v1/companies/</code></td><td>GET</td><td>Справочники</td></tr>
+      <tr><td><code>/api/v1/applications/</code></td><td>GET, POST</td><td>Мои планы: список и создание</td></tr>
+      <tr><td><code>/api/v1/applications/{id}/</code></td><td>GET, PUT, PATCH, DELETE</td><td>Просмотр, изменение и удаление своего плана</td></tr>
+      <tr><td><code>/api/v1/applications/{id}/cancel/</code>, <code>…/complete/</code></td><td>POST</td><td>Смена статуса с сохранением истории</td></tr>
+      <tr><td><code>/api/v1/session/</code></td><td>GET, POST, DELETE</td><td>CSRF-токен, вход и выход</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h2>Проверить запрос</h2>
+  <p>GET читает данные. POST, PUT, PATCH и DELETE изменяют ваши планы. DELETE удаляет запись;
+    для сохранения истории используйте отмену. Вакансии парсера через API изменять нельзя.</p>
+  <form id="api-console">
+    <label for="api-method">Метод</label>
+    <select id="api-method" name="method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+    <label for="api-path">Адрес ресурса</label>
+    <input id="api-path" name="path" value="/api/v1/vacancies/?company=sber&amp;page_size=5" required>
+    <label for="api-body">Тело JSON для создания или изменения</label>
+    <textarea id="api-body" name="body" rows="6" placeholder='{"vacancy":"ID вакансии","scheduled_for":"2026-12-20","note":"Подготовить резюме"}'></textarea>
+    <button class="button" type="submit">Выполнить запрос</button>
+  </form>
+  <p id="api-status" role="status" aria-live="polite">Запрос ещё не отправлен.</p>
+  <pre id="api-result" tabindex="0" aria-label="Ответ API"></pre>
+  <h2>Правила запросов</h2>
+  <p>В списках: <code>page=1&amp;page_size=12</code>, максимум 100 записей на страницу.
+    Фильтры вакансий совпадают с интерфейсом: <code>q</code>, <code>company</code>, <code>direction</code>,
+    <code>grade</code>, <code>city</code>, <code>skill</code>, <code>period</code>, <code>sort</code>,
+    <code>date_from</code>, <code>date_to</code>, <code>frontend</code>, <code>backend</code>, <code>available</code>.</p>
+  <p>Для записи передавайте JSON или URL-encoded форму и заголовок <code>X-CSRFToken</code>.
+    Токен выдаёт GET <code>/api/v1/session/</code> и меняет вход в аккаунт. Консоль получает его автоматически.
+    Владелец и статус нового плана определяются сервером.</p>
+  <p>Коды: 200 — успешно, 201 — создано, 204 — удалено, 400 — неверные поля, 401 — требуется вход,
+    403 — CSRF или права, 404 — объект отсутствует или принадлежит другому пользователю,
+    405 — метод недоступен, 406 — формат ответа не поддерживается, 409 — конфликт,
+    413 — запрос больше 16 КБ, 415 — формат тела не поддерживается.</p>
+</div>
+{% endblock %}

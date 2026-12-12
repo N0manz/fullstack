@@ -56,6 +56,7 @@ class ApplicationListView(DataMixin, LoginRequiredMixin, OwnApplicationMixin, Li
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        # context["demo_message"] = "Проверка контекста"
         page = context["page_obj"]
         return self.get_mixin_context(
             context, form=self.filter_form, stats=super().get_queryset().statistics(),

@@ -1,15 +1,8 @@
 from django import template
 from django.contrib.humanize.templatetags.humanize import intcomma
+from vacancies.skills import SKILLS
 
 register = template.Library()
-SKILLS = {"java": "Java", "react": "React", "fullstack": "Fullstack", "spring": "Spring",
-          "sql": "SQL", "postgresql": "PostgreSQL", "kafka": "Kafka", "docker": "Docker",
-          "kubernetes": "Kubernetes", "cicd": "CI/CD", "testing": "Тестирование", "git": "Git",
-          "architecture": "Архитектура", "javascript": "JavaScript", "typescript": "TypeScript",
-          "css": "HTML / CSS", "nextjs": "Next.js", "redux": "Redux", "vue": "Vue", "nuxt": "Nuxt",
-          "angular": "Angular", "nodejs": "Node.js", "nestjs": "NestJS / Express", "python": "Python",
-          "django": "Django / FastAPI", "go": "Go", "php": "PHP", "laravel": "Laravel / Symfony",
-          "csharp": "C# / .NET", "mysql": "MySQL", "mongodb": "MongoDB", "redis": "Redis", "graphql": "GraphQL / REST"}
 
 
 @register.filter

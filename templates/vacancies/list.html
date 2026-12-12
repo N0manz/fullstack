@@ -3,30 +3,37 @@
 {% block content %}
 <div class="container workspace">
   <section class="page-heading">
-    <div><p class="eyebrow"><span class="line"></span> JAVA / REACT / FULLSTACK</p><h1>Рынок в вакансиях<span class="accent">.</span></h1><p class="lead">Реальные предложения. Понятная динамика. Всё на одной странице.</p></div>
+    <div><p class="eyebrow"><span class="line"></span> IT-НАПРАВЛЕНИЯ / ВАКАНСИИ И НАВЫКИ</p><h1>Рынок в вакансиях<span class="accent">.</span></h1><p class="lead">Реальные предложения. Понятная динамика. Всё на одной странице.</p></div>
     {% if user.is_staff %}
       <div class="sync-action"><form method="post" action="{% url 'sync-vacancies' %}" data-sync-form>{% csrf_token %}
-        <button type="submit" class="button button-dark" {% if last_sync.status == 'running' %}disabled{% endif %}>{% if last_sync.status == 'running' %}Сбор выполняется…{% else %}<span aria-hidden="true">↻</span> Обновить с hh.ru{% endif %}</button>
+        <input type="hidden" name="company" value="{% if selected_company.employer_id %}{{ selected_company.key }}{% endif %}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="button button-dark" {% if last_sync.status == 'running' %}disabled{% endif %}>{% if last_sync.status == 'running' %}Сбор выполняется…{% else %}<span aria-hidden="true">↻</span> {% if selected_company.employer_id %}Обновить {{ selected_company.name }}{% else %}Обновить с hh.ru{% endif %}{% endif %}</button>
       </form><span class="sync-hint" data-sync-hint aria-live="polite">Сбор может занять до 3 минут</span></div>
     {% endif %}
   </section>
 
   <form method="get" class="filters" aria-label="Фильтры вакансий">
+    {{ form.frontend }}{{ form.backend }}{{ form.date_from }}{{ form.date_to }}{{ form.frontend.errors }}{{ form.backend.errors }}{{ form.date_from.errors }}{{ form.date_to.errors }}{{ form.non_field_errors }}
     <div class="filter-search field"><label for="{{ form.q.id_for_label }}">Поиск вакансий</label>{{ form.q }}{{ form.q.errors }}</div>
+    <div class="field company-field"><label for="{{ form.company.id_for_label }}">Компания</label>{{ form.company }}{{ form.company.errors }}</div>
     <div class="field"><label for="{{ form.direction.id_for_label }}">Направление</label>{{ form.direction }}{{ form.direction.errors }}</div>
     <div class="field"><label for="{{ form.grade.id_for_label }}">Грейд</label>{{ form.grade }}{{ form.grade.errors }}</div>
-    <div class="field"><label for="{{ form.city.id_for_label }}">Город</label>{{ form.city }}{{ form.city.errors }}</div>
+    <div class="field city-field"><label for="{{ form.city.id_for_label }}">Город</label>{{ form.city }}{{ form.city.errors }}</div>
+    <div class="field"><label for="{{ form.skill.id_for_label }}">Навык</label>{{ form.skill }}{{ form.skill.errors }}</div>
     <div class="field period-field"><label for="{{ form.period.id_for_label }}">Динамика за</label>{{ form.period }}{{ form.period.errors }}</div>
-    <div class="field"><label for="{{ form.sort.id_for_label }}">Сортировка</label>{{ form.sort }}{{ form.sort.errors }}</div>
+    <div class="field sort-field"><label for="{{ form.sort.id_for_label }}">Сортировка</label>{{ form.sort }}{{ form.sort.errors }}</div>
     <button type="submit" class="button button-primary filter-submit">Применить</button>
     {% if user.is_authenticated %}<div class="checkbox-field">{{ form.available }}<label for="{{ form.available.id_for_label }}">{{ form.available.label }}</label>{{ form.available.errors }}</div>{% endif %}
   </form>
+  {% if selected_company %}<p class="data-note"><strong>{{ selected_company.name }}</strong> · учитываем вакансии выбранного работодателя и его IT-подразделений. <a class="source-link" href="{% url 'dashboard-skills' %}?company={{ selected_company.key }}">Навыки компании →</a></p>{% endif %}
+  {% if stack_labels %}<p class="data-note">Стек из Fullstack-дашборда: {{ stack_labels|join:' + ' }}. <a href="{% url 'vacancy-list' %}" class="reset-link">Сбросить</a></p>{% endif %}
+  {% if form.cleaned_data.date_from or form.cleaned_data.date_to %}<p class="data-note">Окно публикаций: {{ form.cleaned_data.date_from|date:'d.m.Y'|default:'с начала истории' }} — {{ form.cleaned_data.date_to|date:'d.m.Y'|default:'сегодня' }}. <a href="{% url 'vacancy-list' %}" class="reset-link">Сбросить</a></p>{% endif %}
 
   <section class="trend-section" aria-labelledby="trend-heading">
     <div class="section-heading"><h2 id="trend-heading">Пульс спроса</h2><span class="section-note">Два завершённых периода · по выбранным фильтрам</span></div>
     <div class="trend-grid">
-      <div class="trend-cell"><span class="stat-label">За {% if trend.period_name == 'день' %}последний{% elif trend.period_name == 'месяц' %}последний{% else %}последнюю{% endif %} {{ trend.period_name }}</span><strong class="stat-number">{{ trend.current|intcomma }}</strong><span class="stat-date">{{ trend.current_start|date:'d.m.Y' }}{% if trend.period_name != 'день' %} – {{ trend.current_end|date:'d.m.Y' }}{% endif %}</span></div>
-      <div class="trend-cell"><span class="stat-label">За {% if trend.period_name == 'день' %}предыдущий{% elif trend.period_name == 'месяц' %}предыдущий{% else %}предыдущую{% endif %} {{ trend.period_name }}</span><strong class="stat-number secondary-number">{{ trend.previous|intcomma }}</strong><span class="stat-date">{{ trend.previous_start|date:'d.m.Y' }}{% if trend.period_name != 'день' %} – {{ trend.previous_end|date:'d.m.Y' }}{% endif %}</span></div>
+      <div class="trend-cell"><span class="stat-label">Последний завершённый период</span><strong class="stat-number">{{ trend.current|intcomma }}</strong><span class="stat-date">{{ trend.current_start|date:'d.m.Y' }}{% if trend.period_name != 'день' %} – {{ trend.current_end|date:'d.m.Y' }}{% endif %}</span></div>
+      <div class="trend-cell"><span class="stat-label">Предыдущий завершённый период</span><strong class="stat-number secondary-number">{{ trend.previous|intcomma }}</strong><span class="stat-date">{{ trend.previous_start|date:'d.m.Y' }}{% if trend.period_name != 'день' %} – {{ trend.previous_end|date:'d.m.Y' }}{% endif %}</span></div>
       <div class="trend-cell trend-result {{ trend.state }}">
         <span class="stat-label">Изменение числа публикаций</span>
         {% if trend.percentage is not None %}
@@ -43,16 +50,16 @@
       <div class="heading-with-count"><h2 id="vacancies-heading">Вакансии</h2><span class="count-badge">{{ page_obj.paginator.count|intcomma }}</span>{% if has_filters %}<a href="{% url 'vacancy-list' %}" class="reset-link">Сбросить фильтры</a>{% endif %}</div>
       <div class="source-status">{% if last_sync.status == 'running' %}<span class="status-dot running"></span>Идёт сбор{% elif last_sync.status == 'failed' %}<span class="status-dot warning"></span>Последний сбор не удался{% elif last_sync.status == 'partial' %}<span class="status-dot warning"></span>Частичный сбор · {{ last_sync.finished_at|date:'d.m, H:i' }}{% elif last_sync %}<span class="status-dot"></span>Обновлено {{ last_sync.finished_at|date:'d.m, H:i' }}{% else %}Источник: hh.ru{% endif %}</div>
     </div>
-    <div class="list-caption"><span>Все сохранённые публикации · {{ sort_label }}</span><span>Зарплаты в исходной валюте</span></div>
+    <div class="list-caption"><span>{% if form.cleaned_data.date_from or form.cleaned_data.date_to %}Публикации в выбранном окне{% else %}Все сохранённые публикации{% endif %} · {{ sort_label }}</span><span>Зарплаты в исходной валюте</span></div>
     <div class="vacancy-list">
       {% for vacancy in page_obj %}
         <article class="vacancy-card">
           <div class="company-monogram" aria-hidden="true">{{ vacancy.company|first|upper }}</div>
           <div class="vacancy-main">
-            <div class="vacancy-labels">{% for direction in vacancy.directions.all %}<span class="direction-label {{ direction.slug }}">{{ direction.name }}</span>{% endfor %}<span class="grade-label">{{ vacancy.get_grade_display }}</span></div>
+            <div class="vacancy-labels">{% if vacancy.company_key %}<a class="company-label" href="{% url 'dashboard-demand' %}?company={{ vacancy.company_key }}">{{ vacancy.get_company_key_display }}</a>{% endif %}{% for direction in vacancy.directions.all %}<span class="direction-label {{ direction.slug }}">{{ direction.name }}</span>{% endfor %}<span class="grade-label">{{ vacancy.get_grade_display }}</span></div>
             <h3><a href="{{ vacancy.get_absolute_url }}">{{ vacancy.title }}</a></h3>
             <p class="vacancy-meta"><span>{{ vacancy.company }}</span><span class="meta-divider">/</span><span>{{ vacancy.city }}</span></p>
-            <div class="skill-list" aria-label="Навыки">{% for skill in vacancy.skills|slice:':7' %}<span>{{ skill|skill_name }}</span>{% endfor %}{% if vacancy.skills|length > 7 %}<span title="{{ vacancy.skills|join:', ' }}">+{{ vacancy.skills|length|add:'-7' }}</span>{% endif %}</div>
+            <div class="skill-list" aria-label="Навыки">{% for skill in vacancy.skills|slice:':7' %}<a href="{% url 'dashboard-skills' %}?skill={{ skill|urlencode }}{% if vacancy.company_key %}&amp;company={{ vacancy.company_key }}{% endif %}" title="Динамика навыка {{ skill|skill_name }}{% if vacancy.company_key %} · {{ vacancy.get_company_key_display }}{% endif %}">{{ skill|skill_name }}</a>{% endfor %}{% if vacancy.skills|length > 7 %}<span title="{{ vacancy.skills|join:', ' }}">+{{ vacancy.skills|length|add:'-7' }}</span>{% endif %}</div>
           </div>
           <div class="vacancy-aside">
             <strong class="salary{% if not vacancy.salary_from and not vacancy.salary_to %} salary-empty{% endif %}">{{ vacancy|salary }}</strong>

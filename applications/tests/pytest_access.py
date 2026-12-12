@@ -8,6 +8,7 @@ from applications.models import Application
     ("application-list", {}, "/applications/"),
     ("application-detail", {"pk": 42}, "/applications/42/"),
     ("application-edit", {"pk": 42}, "/applications/42/edit/"),
+    ("application-create", {}, "/applications/new/"),
 ])
 def test_named_plan_routes(name, kwargs, path):
     assert reverse(name, kwargs=kwargs) == path

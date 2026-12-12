@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 .env
+.env.production
+backups/
 .django-secret-key
 db.sqlite3*
 staticfiles/

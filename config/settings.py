@@ -57,7 +57,7 @@ if os.getenv("DB_ENGINE", "sqlite") == "postgresql":
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.getenv("DB_NAME", "spo"), "USER": os.getenv("DB_USER", "spo"),
         "PASSWORD": os.getenv("DB_PASSWORD", ""), "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "5432"), "CONN_MAX_AGE": 60,
+        "PORT": os.getenv("DB_PORT", "5432"), "CONN_MAX_AGE": 60, "OPTIONS": {"connect_timeout": 5},
     }}
 else:
     DATABASES = {"default": {
@@ -104,6 +104,23 @@ SESSION_COOKIE_SECURE = os.getenv("DJANGO_SECURE_COOKIES", str(not DEBUG)).lower
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 SECURE_SSL_REDIRECT = os.getenv("DJANGO_SSL_REDIRECT", str(not DEBUG)).lower() == "true"
 CSRF_TRUSTED_ORIGINS = [v.strip() for v in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if v.strip()]
+CSRF_FAILURE_VIEW = "api.http.csrf_failure"
+# Only enable behind the private reverse-proxy network; the proxy must replace this header.
+if os.getenv("DJANGO_TRUST_PROXY", "false").lower() == "true":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "0" if DEBUG else "3600"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+SECURE_CONTENT_TYPE_NOSNIFF = True
+# The local Docker readiness probe stays HTTP on an unpublished container port.
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
+LOGGING = {
+    "version": 1, "disable_existing_loggers": False,
+    "formatters": {"console": {"format": "{asctime} {levelname} {name} {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "console"}},
+    "root": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO")},
+    "loggers": {"django": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"), "propagate": False}},
+}
 X_FRAME_OPTIONS = "DENY"
 HH_WORKERS = max(1, min(6, int(os.getenv("HH_WORKERS", "6"))))
 HH_TIMEOUT = max(1, min(30, int(os.getenv("HH_TIMEOUT", "15"))))

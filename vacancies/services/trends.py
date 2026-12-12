@@ -15,6 +15,10 @@ def period_windows(period, now=None):
         end = today
         current = end - timedelta(days=1)
         previous = current - timedelta(days=1)
+    elif period == "year":
+        end = today.replace(month=1, day=1)
+        current = end.replace(year=end.year - 1)
+        previous = current.replace(year=current.year - 1)
     elif period == "month":
         end = today.replace(day=1)
         current = previous_month(end)
@@ -44,5 +48,5 @@ def vacancy_trend(queryset, period="week", now=None):
         "current_start": current_start, "current_end": end - timedelta(days=1),
         "previous_start": previous_start, "previous_end": current_start - timedelta(days=1),
         "current_end_exclusive": end, "previous_end_exclusive": current_start,
-        "period_name": {"day": "день", "week": "неделю", "month": "месяц"}.get(period, "неделю"),
+        "period_name": {"day": "день", "week": "неделю", "month": "месяц", "year": "год"}.get(period, "неделю"),
     }

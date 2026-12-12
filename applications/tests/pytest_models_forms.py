@@ -19,6 +19,7 @@ def test_plan_querysets_by_status_and_date(owner, other_user, plan_factory, stat
     plan_factory(other_user, status=status)
     own = Application.objects.for_user(owner)
     filtered = getattr(own, status)()
+    assert list(filtered) == [saved[status]]
     assert list(filtered.for_date(saved[status].scheduled_for)) == [saved[status]]
     assert not filtered.for_date(saved[status].scheduled_for + timedelta(days=1)).exists()
 

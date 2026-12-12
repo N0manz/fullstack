@@ -1,0 +1,13 @@
+.api-docs { padding-top: 40px; padding-bottom: 48px; }
+.api-docs h2 { margin-top: 32px; }
+.api-docs p { line-height: 1.65; max-width: 100ch; }
+.api-table { max-width: 100%; overflow-x: auto; }
+.api-docs table { width: 100%; min-width: 780px; border-collapse: collapse; margin: 24px 0; }
+.api-docs caption { text-align: left; font-weight: 600; padding-bottom: 10px; }
+.api-docs th, .api-docs td { text-align: left; padding: 14px; border-bottom: 1px solid #dfe5ec; vertical-align: top; }
+.api-docs code { overflow-wrap: anywhere; }
+#api-console { display: grid; gap: 10px; max-width: 850px; }
+#api-console input, #api-console select, #api-console textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+#api-console textarea, #api-result { font-family: ui-monospace, monospace; }
+#api-console button { justify-self: start; }
+#api-result { background: #f3f6fa; padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 650px; overflow: auto; }

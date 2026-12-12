@@ -3,15 +3,18 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, TemplateView
 
 from core.mixins import DataMixin
-from .forms import VacancyFilterForm
+from .forms import CompanySyncForm, VacancyFilterForm
 from .models import SyncRun, Vacancy
 from .services.sync import SyncAlreadyRunning, sync_vacancies
 from .services.trends import vacancy_trend
 from .services.search import filter_vacancies
+from .skills import BACKEND, FRONTEND, MATRIX_FRONTEND
 
 
 class VacancyHomeView(DataMixin, TemplateView):
@@ -47,9 +50,15 @@ class VacancyHomeView(DataMixin, TemplateView):
             "form": form, "page_obj": page, "trend": trend,
             "page_query": parameters.urlencode(), "last_sync": SyncRun.objects.first(),
             "has_filters": any(parameters.get(k) for k in (
-                "q", "direction", "grade", "city", "available",
+                "q", "direction", "company", "grade", "city", "skill", "available", "frontend", "backend",
+                "date_from", "date_to",
             )),
+            "stack_labels": [definitions[key][0] for key, definitions in (
+                (form.cleaned_data.get("frontend"), FRONTEND | MATRIX_FRONTEND),
+                (form.cleaned_data.get("backend"), BACKEND),
+            ) if key in definitions],
             "has_vacancies": Vacancy.objects.exists(),
+            "selected_company": form.company_catalog.get(form.cleaned_data.get("company")),
             "sort_label": dict(form.fields["sort"].choices).get(parameters.get("sort"), "Сначала новые"),
         })
 
@@ -72,8 +81,16 @@ class VacancyDetailView(DataMixin, DetailView):
 def sync_now(request):
     if not request.user.is_staff:
         raise PermissionDenied
+    form = CompanySyncForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Неизвестная компания для сбора.")
+        return redirect("vacancy-list")
+    company = form.cleaned_data["company"]
+    next_url = form.cleaned_data["next"]
+    if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+        next_url = reverse("vacancy-list")
     try:
-        run = sync_vacancies(user=request.user)
+        run = sync_vacancies(user=request.user, **({"companies": [company], "max_pages": 1} if company else {}))
     except SyncAlreadyRunning as exc:
         messages.info(request, str(exc))
     else:
@@ -83,4 +100,4 @@ def sync_now(request):
             messages.warning(request, f"Сбор выполнен частично: сохранено {run.fetched_count} вакансий, новых — {run.created_count}.")
         else:
             messages.success(request, f"Данные обновлены: получено {run.fetched_count} вакансий, новых — {run.created_count}.")
-    return redirect("vacancy-list")
+    return redirect(next_url)

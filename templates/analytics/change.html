@@ -1,0 +1,1 @@
+{% if value is not None %}<span class="delta {% if value > 0 %}positive{% elif value < 0 %}negative{% endif %}">{% if value > 0 %}+{% endif %}{{ value|floatformat:1 }} {{ unit|default:'%' }}</span>{% else %}<span class="muted" title="В предыдущем периоде нет базы для сравнения">Нет базы</span>{% endif %}

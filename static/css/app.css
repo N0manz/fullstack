@@ -1303,6 +1303,11 @@ h3 {
   .filters { grid-template-columns: 1.8fr 1.1fr .85fr 1fr .75fr 1fr auto; }
   .plan-filters { grid-template-columns: 2fr 1fr 1fr 1.5fr auto; }
 }
+.company-label { display: inline-block; color: #6b503d; background: #f7eee6; border-radius: 4px; padding: 2px 7px; font-size: .72rem; font-weight: 600; }
+@media (max-width: 760px) {
+  .filters:not(.plan-filters) > .field:nth-of-type(4) { grid-column: auto; }
+  .filters:not(.plan-filters) .company-field, .filters:not(.plan-filters) .city-field { grid-column: 1 / -1; }
+}
 @media (max-width: 760px) {
   .mobile-nav { display: flex; gap: 20px; border-top: 1px solid var(--border); padding: 17px 0; font-size: .85rem; }
   .detail-card { padding: 24px 20px; }
@@ -1315,3 +1320,26 @@ h3 {
 }
 .detail-card .lead, .edit-form .field { overflow-wrap: anywhere; }
 .edit-form input[type="file"] { max-width: 100%; }
+
+/* Analytics navigation and exact skill filters. */
+.header-inner { gap: 32px; }
+.skill-list a { display: inline-block; background: #f3f4f7; border: 1px solid #e9ecf0; color: #596477; border-radius: 4px; padding: 2px 7px; font-size: .73rem; }
+.skill-list a:hover { color: var(--accent); border-color: #edc3b5; background: #fff3ed; }
+@media (min-width: 1101px) { .filters:not(.plan-filters) { grid-template-columns: 1.6fr 1fr .8fr 1fr 1fr .7fr 1fr auto; } }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .primary-nav { gap: 16px; }
+  .primary-nav a { font-size: .85rem; }
+  .account-name { max-width: 110px; }
+  .header-inner { gap: 24px; }
+}
+@media (max-width: 760px) { .mobile-nav { flex-wrap: wrap; gap: 10px 18px; } }
+@media (max-width: 760px) {
+  .filters:not(.plan-filters) .period-field { grid-column: auto; }
+  .filters:not(.plan-filters) .sort-field { grid-column: 1 / -1; }
+}
+@media (min-width: 1101px) {
+  .filters:not(.plan-filters) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .filters:not(.plan-filters) .filter-search { grid-column: span 2; }
+  .filters:not(.plan-filters) .company-field { grid-column: span 2; }
+  .filters:not(.plan-filters) .filter-submit { grid-column: span 2; }
+}

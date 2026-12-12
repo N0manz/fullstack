@@ -19,6 +19,7 @@ from accounts.forms import ProfileForm
 from accounts.models import Profile, User
 from applications.admin import ApplicationAdmin
 from vacancies.models import Direction, Vacancy
+from vacancies.directions import DIRECTION_NAMES
 from vacancies.services.statistics import data_summary
 from ..forms import ApplicationForm
 from ..models import Application
@@ -306,7 +307,7 @@ class ORMAndCatalogueTests(TestCase):
         output = StringIO()
         call_command("seed_reference_data", stdout=output)
         call_command("seed_reference_data", stdout=output)
-        self.assertEqual(Direction.objects.count(), 3)
+        self.assertEqual(Direction.objects.count(), len(DIRECTION_NAMES))
         export = StringIO()
         call_command("dumpdata", "vacancies.Direction", stdout=export)
         with TemporaryDirectory() as directory:
@@ -314,7 +315,7 @@ class ORMAndCatalogueTests(TestCase):
             target.write_text(export.getvalue())
             Direction.objects.all().delete()
             call_command("loaddata", str(target), stdout=StringIO())
-        self.assertEqual(Direction.objects.count(), 3)
+        self.assertEqual(Direction.objects.count(), len(DIRECTION_NAMES))
 
     def test_dynamic_sort_validation_and_data_report_access(self):
         user = User.objects.create_user("sort@example.com", "strong-pass!728")
@@ -334,8 +335,9 @@ class DataMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         targets = executor.loader.graph.leaf_nodes()
         try:
-            executor.migrate([("applications", "0001_initial")])
-            apps = executor.loader.project_state([("applications", "0001_initial")]).apps
+            old_targets = [target for target in targets if target[0] != "applications"] + [("applications", "0001_initial")]
+            executor.migrate(old_targets)
+            apps = executor.loader.project_state(old_targets).apps
             OldUser = apps.get_model("accounts", "User")
             OldVacancy = apps.get_model("vacancies", "Vacancy")
             OldApplication = apps.get_model("applications", "Application")

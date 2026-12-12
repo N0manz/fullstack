@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/analytics.css' %}">{% endblock %}
+{% block content %}
+<div class="container workspace analytics-workspace">
+  <section class="page-heading analytics-heading">
+    <div><p class="eyebrow"><span class="line"></span> HH RADAR / АНАЛИТИКА</p><h1>{% block dashboard_heading %}{% endblock %}<span class="accent">.</span></h1><p class="lead">{% block dashboard_description %}{% endblock %}</p></div>
+    <div class="analytics-source"><span class="status-dot{% if last_sync.status == 'failed' or last_sync.status == 'partial' %} warning{% endif %}"></span><span>{{ source.count|intcomma }} вакансий в базе<br><small>{% if last_sync.finished_at %}Сбор: {{ last_sync.finished_at|date:'d.m.Y, H:i' }}{% else %}Сохранённые данные hh.ru{% endif %}</small></span></div>
+  </section>
+  <nav class="dashboard-tabs" aria-label="Дашборды">
+    <a href="{{ demand_url }}" {% if kind == 'demand' %}aria-current="page"{% endif %}><span>01</span> Востребованность</a>
+    <a href="{{ skills_url }}" {% if kind == 'skills' %}aria-current="page"{% endif %}><span>02</span> Радар навыков</a>
+    <a href="{{ fullstack_url }}" {% if kind == 'fullstack' %}aria-current="page"{% endif %}><span>03</span> Fullstack</a>
+  </nav>
+  <nav class="company-shortcuts" aria-label="Быстрый выбор компании"><span>Компании в базе · топ-10</span>{% for company in company_links %}<a href="{{ company.href }}" {% if selected_company.key == company.key %}aria-current="true"{% endif %}>{{ company.label }}</a>{% endfor %}</nav>
+  <form method="get" class="analytics-filters" aria-label="Фильтры аналитики">
+    {% for field in form %}{% if field.name != 'compare' %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+    <div class="analytics-filter-actions"><button type="submit" class="button button-primary">Применить</button><a href="{% if kind == 'skills' %}{% url 'dashboard-skills' %}{% elif kind == 'fullstack' %}{% url 'dashboard-fullstack' %}{% else %}{% url 'dashboard-demand' %}{% endif %}" class="reset-link">Сбросить</a></div>
+    {% if kind == 'skills' %}<details class="skill-picker" {% if form.compare.errors %}open{% endif %}><summary>Навыки для радара и сравнения · до 6</summary><p class="data-note">Без выбора показываем шесть самых частых навыков. Отметьте другие и нажмите «Применить».</p>{{ form.compare.errors }}{{ form.compare }}</details>{% endif %}
+  </form>
+  {% if selected_company %}<section class="company-context" aria-label="Выбранная компания"><div><strong>{{ selected_company.name }}</strong><p>Все графики и доли навыков рассчитаны внутри выбранной компании. {% if selected_company.url %}<a href="{{ selected_company.url }}" target="_blank" rel="noopener noreferrer">Профиль на hh.ru ↗</a>{% endif %}</p></div>{% if user.is_staff and selected_company.employer_id %}<div><form method="post" action="{% url 'sync-vacancies' %}" data-sync-form>{% csrf_token %}<input type="hidden" name="company" value="{{ selected_company.key }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="button button-dark" {% if last_sync.status == 'running' %}disabled{% endif %}>Обновить {{ selected_company.name }} с hh.ru</button></form><small data-sync-hint aria-live="polite">Адресный сбор · до 3 минут</small></div>{% endif %}</section>{% endif %}
+  {% if not valid_filters %}<div class="message error" role="alert">Проверьте фильтры. Аналитика появится после исправления параметров.</div>{% endif %}
+  <div class="analytics-method"><strong>Окно анализа: {{ data.start|date:'d.m.Y' }} — {{ data.end|date:'d.m.Y' }}.</strong> Считаем уникальные сохранённые вакансии по дате публикации. {% if source.first %}В базе есть публикации с {{ source.first|date:'d.m.Y' }} по {{ source.last|date:'d.m.Y' }}.{% endif %} Пустые интервалы означают отсутствие сохранённых публикаций. Выборка не представляет весь рынок hh.ru.</div>
+  {% if not source.count %}<div class="empty-state"><h2>Для аналитики нужны вакансии</h2><p>Загрузите реальные предложения через «Обновить с hh.ru» в разделе вакансий.</p><a class="button button-outline" href="{% url 'vacancy-list' %}">К вакансиям</a></div>{% elif selected_company and not data.total %}<div class="empty-state"><h2>{{ selected_company.name }}: по этим фильтрам публикаций пока нет</h2><p>Измените фильтры или выполните адресный сбор компании. Процент изменения появится, когда будет база для сравнения.</p></div>{% endif %}
+  {% block dashboard_content %}{% endblock %}
+  <section class="analytics-panel latest-panel">
+    <div class="section-heading"><div><p class="panel-kicker">ИЗ ВЫБОРКИ</p><h2>{% if kind == 'skills' %}Свежие вакансии · {{ data.selected.label }}{% else %}Свежие вакансии{% endif %}</h2></div><a class="source-link" href="{{ vacancies_url }}">Открыть список →</a></div>
+    <div class="analytics-latest">{% for vacancy in data.latest %}<a class="analytics-job" href="{{ vacancy.detail_url }}"><div><h3>{{ vacancy.title }}</h3><p>{{ vacancy.company }} <span>/</span> {{ vacancy.city }}</p></div><time datetime="{{ vacancy.published_at|date:'c' }}">{{ vacancy.published_at|date:'d.m.Y' }}</time></a>{% empty %}<p class="panel-empty">В этом окне и по выбранным фильтрам вакансий нет.</p>{% endfor %}</div>
+  </section>
+</div>
+{% endblock %}

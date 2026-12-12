@@ -1,0 +1,24 @@
+{% extends 'analytics/base.html' %}
+{% block title %}Востребованность вакансий{% endblock %}
+{% block dashboard_heading %}Востребованность вакансий{% endblock %}
+{% block dashboard_description %}Топ направлений и работодателей по числу сохранённых вакансий, динамика спроса и навыки.{% endblock %}
+{% block dashboard_content %}
+{% include 'analytics/summary.html' %}
+<section class="analytics-panel">
+  <div class="section-heading"><div><p class="panel-kicker">РАБОТОДАТЕЛИ</p><h2>{% if selected_company %}Вакансии · {{ selected_company.name }}{% else %}Топ-10 компаний по числу вакансий{% endif %}</h2></div><span class="section-note">{{ data.company_count }} компаний в выбранном окне</span></div>
+  <div class="table-scroll"><table class="analytics-table"><thead><tr><th>Место</th><th>Компания</th><th>Всё окно</th><th>Доля, %</th><th>Последний период</th><th>Предыдущий</th><th>Изменение числа, %</th></tr></thead><tbody>
+    {% for row in data.companies %}<tr><td>{{ row.rank }}</td><th scope="row"><a href="{{ row.href }}">{{ row.label }} →</a></th><td>{{ row.count }}</td><td>{{ row.share|floatformat:1 }}</td><td>{{ row.current }}</td><td>{{ row.previous }}</td><td>{% include 'analytics/change.html' with value=row.change %}</td></tr>{% empty %}<tr><td colspan="7">По выбранным фильтрам компаний пока нет.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="data-note">Рейтинг пересчитывается по уникальным вакансиям в окне анализа с учётом направления, грейда, города и компании. Это топ нашей выборки, а не всего hh.ru. Одну вакансию работодателя считаем один раз, даже если у неё несколько направлений.</p>
+  {% include 'analytics/chart.html' with chart=data.companies_chart title='Динамика вакансий компаний из топ-10' %}
+</section>
+<section class="analytics-panel">
+  <div class="section-heading"><div><p class="panel-kicker">НАПРАВЛЕНИЯ</p><h2>{% if form.cleaned_data.direction %}Выбранное направление{% else %}Топ-10 направлений по числу вакансий{% endif %}</h2></div><span class="section-note">{{ data.direction_count }} направлений с публикациями</span></div>
+  <div class="bar-list direction-ranking">{% for row in data.directions %}<a class="bar-row" href="{{ row.href }}"><div><span>{{ row.rank }}. {{ row.label }}</span><strong>{{ row.count }} <small>· {{ row.share|floatformat:1 }}%</small></strong></div><span class="bar-track"><span style="width:{{ row.width }}%"></span></span></a>{% empty %}<p class="panel-empty">Для рейтинга направлений пока нет вакансий.</p>{% endfor %}</div>
+  <p class="data-note">Одна вакансия может относиться к нескольким направлениям, поэтому сумма долей может превышать 100%. Общий итог считает каждую публикацию один раз. В фильтре доступны все направления, включая не попавшие в топ-10.</p>
+  {% include 'analytics/chart.html' with chart=data.demand_chart title='Новые публикации по направлениям из топ-10' %}
+  <div class="table-scroll"><table class="analytics-table"><thead><tr><th>Направление</th><th>Всё окно</th><th>Последний завершённый</th><th>Предыдущий</th><th>Изменение числа, %</th></tr></thead><tbody>{% for row in data.directions %}<tr><th scope="row"><a href="{{ row.href }}">{{ row.label }} →</a></th><td>{{ row.count }}</td><td>{{ row.current }}</td><td>{{ row.previous }}</td><td>{% include 'analytics/change.html' with value=row.change %}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% include 'analytics/breakdowns.html' %}
+{% include 'analytics/salaries.html' %}
+{% endblock %}

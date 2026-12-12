@@ -15,13 +15,28 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from .queries import QUERIES
+from vacancies.companies import COMPANIES, classify_company, employer_id_for_key
+from vacancies.directions import DIRECTION_NAMES, EXTRA_BASE_QUERIES, EXTRA_SKILL_QUERIES
+from vacancies.skills import SKILLS
 
 SEARCH_URL = "https://hh.ru/shards/vacancy/search"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 )
-DIRECTION_NAMES = {"java": "Java", "react": "React", "fullstack": "Fullstack"}
+BASE_QUERIES = (*QUERIES[:3], *EXTRA_BASE_QUERIES)
+# Cover every direction first, before more specific skill searches consume the time budget.
+ALL_QUERIES = (*BASE_QUERIES, *QUERIES[3:], *EXTRA_SKILL_QUERIES)
+
+
+def company_queries(queries):
+    """Employer profiles use skill search: a department's job title need not name its stack."""
+    original_bases = {direction: expression for direction, _, expression, _ in QUERIES[:3]}
+    bases = {"java": "(Java NOT JavaScript)", "react": "(React)", "fullstack": original_bases["fullstack"]}
+    return [(direction, skill,
+             bases[direction] + expression[len(original_bases[direction]):]
+             if direction in original_bases and expression.startswith(original_bases[direction]) else expression, limit)
+            for direction, skill, expression, limit in queries]
 
 
 class HhError(Exception):
@@ -54,7 +69,7 @@ def contains_token(value, token):
 
 def infer_skills(title, snippet, direction):
     value = (title + " " + snippet).lower()
-    skills = {direction}
+    skills = {direction} if direction in SKILLS else set()
     substring_rules = {"docker": ("docker",), "kubernetes": ("k8s", "kubernetes")}
     token_rules = {}
     if direction in ("react", "fullstack"):
@@ -77,6 +92,25 @@ def infer_skills(title, snippet, direction):
         token_rules.update({"vue": "vue", "nodejs": "node", "go": "go", "php": "php", "mongodb": "mongo"})
     skills.update(skill for skill, needles in substring_rules.items() if any(needle in value for needle in needles))
     skills.update(skill for skill, token in token_rules.items() if contains_token(value, token))
+    # Apply shared technology recognition to all directions, including sparse shard titles.
+    common_tokens = {key: key for key in (
+        "python", "java", "react", "sql", "git", "php", "go", "kafka", "redis", "mysql",
+        "kotlin", "swift", "linux", "terraform", "ansible", "selenium", "playwright", "pytest",
+        "pandas", "numpy", "pytorch", "tensorflow", "spark", "airflow", "tableau", "figma",
+        "javascript", "typescript", "angular", "vue", "docker", "kubernetes", "spring",
+    )}
+    skills.update(key for key, token in common_tokens.items() if contains_token(value, token))
+    phrases = {
+        "cpp": ("c++", "с++", "c/c++"), "csharp": ("c#", ".net"),
+        "nodejs": ("node.js", "nodejs"), "nestjs": ("nestjs", "nest.js"),
+        "django": ("django", "fastapi", "flask"), "laravel": ("laravel", "symfony"),
+        "postgresql": ("postgresql", "postgres"), "powerbi": ("power bi", "powerbi"),
+        "onec": ("1с", "1c"), "testing": ("тестиров", "тестирован", "sdet"),
+        "css": ("css", "html"),
+    }
+    skills.update(key for key, needles in phrases.items() if any(needle in value for needle in needles))
+    if contains_token(value, "qa"):
+        skills.add("testing")
     return skills
 
 
@@ -123,6 +157,7 @@ class ScrapedVacancy:
     salary_gross: bool | None
     directions: set = field(default_factory=set)
     skills: set = field(default_factory=set)
+    hh_employer_id: str = ""
 
 
 def parse_vacancy(node, direction, skill):
@@ -143,17 +178,21 @@ def parse_vacancy(node, direction, skill):
     if not parsed or parsed.scheme != "https" or not (parsed.hostname == "hh.ru" or (parsed.hostname or "").endswith(".hh.ru")):
         url = f"https://hh.ru/vacancy/{external_id}"
     skills = infer_skills(title, text(snippet.get("requirement")) + " " + text(snippet.get("responsibility")), direction)
-    skills.add(skill)
+    if skill in SKILLS:
+        skills.add(skill)
     gross = compensation.get("gross")
+    employer_id = company.get("id", company.get("employerId", company.get("companyId", "")))
+    employer_id = str(employer_id) if not isinstance(employer_id, bool) and str(employer_id).isdigit() else ""
     return ScrapedVacancy(
         external_id=external_id, title=title[:500],
         company=text(company.get("visibleName"), text(company.get("name"), "Компания"))[:300],
-        city=text((node.get("area") or {}).get("name"), "Не указан")[:150],
+        city=text((node.get("area") or {}).get("name"), "Не указан")[:250],
         grade=infer_grade(title, experience), published_at=parse_published_at(node), url=url[:500],
         salary_from=salary_amount(compensation.get("from")), salary_to=salary_amount(compensation.get("to")),
         salary_currency=text(compensation.get("currencyCode"), "RUR").upper()[:10],
         salary_gross=gross if isinstance(gross, bool) else None,
         directions={direction}, skills=skills,
+        hh_employer_id=employer_id[:32],
     )
 
 
@@ -165,17 +204,26 @@ class FetchResult:
 
 
 class HhVacancyScraper:
-    def __init__(self, *, workers=6, timeout=15, max_seconds=150, max_pages=None, directions=None):
+    def __init__(self, *, workers=6, timeout=15, max_seconds=150, max_pages=None, directions=None, companies=None,
+                 base_only=False):
+        if directions and set(directions) - DIRECTION_NAMES.keys():
+            raise ValueError("Неизвестное направление для сбора.")
         self.workers = workers
         self.timeout = timeout
         self.max_seconds = max_seconds
         self.max_pages = max_pages
-        self.queries = [q for q in QUERIES if not directions or q[0] in directions]
+        self.queries = [q for q in (BASE_QUERIES if base_only else ALL_QUERIES) if not directions or q[0] in directions]
+        self.employer_ids = tuple(dict.fromkeys(employer_id_for_key(key) for key in companies or []))
+        if self.employer_ids:
+            self.queries = company_queries(self.queries)
 
-    def fetch_page(self, query, page, deadline):
-        url = SEARCH_URL + "?" + urlencode({
+    def fetch_page(self, query, page, deadline, employer_id=None):
+        parameters = {
             "text": query, "items_on_page": 100, "page": page, "order_by": "publication_time",
-        })
+        }
+        if employer_id:
+            parameters["employer_id"] = employer_id
+        url = SEARCH_URL + "?" + urlencode(parameters)
         request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json",
                                         "X-Requested-With": "XMLHttpRequest"})
         for attempt in range(2):
@@ -200,20 +248,29 @@ class HhVacancyScraper:
                 raise HhError("hh.ru вернул некорректный JSON") from exc
         raise HhError("Не удалось получить ответ hh.ru")
 
-    def run_query(self, query, deadline):
+    def run_query(self, query, deadline, employer_id=None):
         direction, skill, expression, page_limit = query
         result = FetchResult()
         for page in range(min(page_limit, self.max_pages or page_limit)):
             try:
-                items = self.fetch_page(expression, page, deadline)
+                items = self.fetch_page(expression, page, deadline, employer_id=employer_id) if employer_id else self.fetch_page(expression, page, deadline)
             except HhError as exc:
-                result.errors.append(f"{direction}/{skill}, страница {page + 1}: {exc}")
+                scope = f"работодатель {employer_id}, " if employer_id else ""
+                result.errors.append(f"{scope}{direction}/{skill}, страница {page + 1}: {exc}")
                 break
             result.successful_pages += 1
             skipped = 0
             for node in items:
                 try:
-                    result.vacancies.append(parse_vacancy(node, direction, skill))
+                    vacancy = parse_vacancy(node, direction, skill)
+                    if employer_id:
+                        expected_key = next((key for key, company in COMPANIES.items()
+                                             if company.employer_id == employer_id), None)
+                        legacy_match = (not vacancy.hh_employer_id and expected_key
+                                        and classify_company(vacancy.company) == expected_key)
+                        if vacancy.hh_employer_id != employer_id and not legacy_match:
+                            raise ValueError("В ответе вакансии другого работодателя")
+                    result.vacancies.append(vacancy)
                 except (ValueError, TypeError, AttributeError, OverflowError):
                     skipped += 1
             if skipped:
@@ -226,9 +283,10 @@ class HhVacancyScraper:
         deadline = time.monotonic() + self.max_seconds
         merged = {}
         result = FetchResult()
+        jobs = [(query, employer_id) for query in self.queries for employer_id in (self.employer_ids or (None,))]
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             # Map keeps original query order, making duplicate selection deterministic.
-            for part in pool.map(lambda q: self.run_query(q, deadline), self.queries):
+            for part in pool.map(lambda job: self.run_query(job[0], deadline, job[1]), jobs):
                 result.errors.extend(part.errors)
                 result.successful_pages += part.successful_pages
                 for vacancy in part.vacancies:
@@ -236,6 +294,7 @@ class HhVacancyScraper:
                     if existing:
                         existing.skills.update(vacancy.skills)
                         existing.directions.update(vacancy.directions)
+                        existing.hh_employer_id = existing.hh_employer_id or vacancy.hh_employer_id
                     else:
                         merged[vacancy.external_id] = vacancy
         result.vacancies = sorted(merged.values(), key=lambda v: v.published_at, reverse=True)

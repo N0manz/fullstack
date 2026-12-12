@@ -23,10 +23,10 @@ class HasPlansFilter(admin.SimpleListFilter):
 @admin.register(Vacancy)
 class VacancyAdmin(admin.ModelAdmin):
     formfield_overrides = {models.URLField: {"assume_scheme": "https"}}
-    list_display = ("title", "company", "grade", "city", "published_at", "plans_count")
-    list_filter = ("directions", "grade", HasPlansFilter)
-    search_fields = ("title", "company", "external_id")
-    readonly_fields = ("first_seen_at", "fetched_at", "salary_span")
+    list_display = ("title", "company", "company_key", "grade", "city", "published_at", "plans_count")
+    list_filter = ("company_key", "directions", "grade", HasPlansFilter)
+    search_fields = ("title", "company", "hh_employer_id", "external_id")
+    readonly_fields = ("first_seen_at", "fetched_at", "salary_span", "company_key")
     prepopulated_fields = {"slug": ("title",)}
     list_per_page = 25
     ordering = ("-published_at", "external_id")

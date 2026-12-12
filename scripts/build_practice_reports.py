@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from docx import Document
+from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -9,10 +10,25 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "reports"
 AUTHOR = "Богатырев Сергей Александрович"
+REPOSITORY_URL = "https://github.com/N0manz/fullstack"
 
 
 def paragraph(doc, text, style=None):
     return doc.add_paragraph(text, style)
+
+
+def add_repository_link(metadata):
+    if REPOSITORY_URL in metadata.text:
+        return
+    metadata.add_run("   ·   Репозиторий проекта ")
+    relationship = metadata.part.relate_to(REPOSITORY_URL, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), relationship)
+    run = metadata.add_run(REPOSITORY_URL)
+    run.font.color.rgb = RGBColor.from_string("0563C1")
+    run.underline = True
+    link.append(run._r)
+    metadata._p.append(link)
 
 
 def heading(doc, text):
@@ -89,7 +105,8 @@ def create(number, title):
     paragraph(doc, title, "Subtitle")
     paragraph(doc, "Дисциплина: Технологии разработки приложений на базе фреймворков")
     paragraph(doc, "Институт перспективных технологий и индустриального программирования\nКафедра индустриального программирования")
-    paragraph(doc, f"Студент: {AUTHOR}\nГруппа: ЭФБО-15-24\nВариант проекта: HH Radar\nДата: 21.11.2026")
+    metadata = paragraph(doc, f"Студент: {AUTHOR}\nГруппа: ЭФБО-15-24\nВариант проекта: HH Radar\nДата: 21.11.2026")
+    add_repository_link(metadata)
     doc.core_properties.author = AUTHOR
     doc.core_properties.title = f"ПР{number} {title}"
     return doc
